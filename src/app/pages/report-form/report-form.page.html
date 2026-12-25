@@ -1,0 +1,174 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button *ngIf="isEditMode" defaultHref="/tabs/reportes"></ion-back-button>
+      <ion-menu-button *ngIf="!isEditMode" autoHide="false"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>{{ isEditMode ? 'Editar Incidencia' : 'Nuevo Reporte' }}</ion-title>
+  </ion-toolbar>
+  <app-network-banner></app-network-banner>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <form [formGroup]="reportForm" (ngSubmit)="submitReport()" novalidate>
+    <!-- Seccion 1: Evidencia fotografica (@capacitor/camera) -->
+    <ion-card class="form-card">
+      <ion-card-header>
+        <ion-card-title>1. Evidencia Fotografica</ion-card-title>
+        <ion-card-subtitle>Captura optimizada con redimensionado automatico</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="photo-preview-box">
+          <img [src]="photoDataUrl" alt="Vista previa de evidencia" />
+        </div>
+        <ion-grid class="ion-no-padding ion-margin-top">
+          <ion-row class="ion-align-items-center">
+            <ion-col size="6" class="ion-padding-end">
+              <ion-button expand="block" type="button" (click)="takePhoto(false)">
+                <ion-icon slot="start" name="camera-outline"></ion-icon>
+                Camara
+              </ion-button>
+            </ion-col>
+            <ion-col size="6">
+              <ion-button expand="block" fill="outline" type="button" (click)="takePhoto(true)">
+                <ion-icon slot="start" name="images-outline"></ion-icon>
+                Galeria
+              </ion-button>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Seccion 2: Ubicacion GPS + Enriquecimiento Nominatim & Open-Meteo -->
+    <ion-card class="form-card">
+      <ion-card-header>
+        <ion-card-title>2. Ubicacion GPS y Clima</ion-card-title>
+        <ion-card-subtitle>Coordenadas nativas + OpenStreetMap + Open-Meteo</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-button
+          expand="block"
+          color="secondary"
+          type="button"
+          [disabled]="locating"
+          (click)="captureLocation()"
+        >
+          <ion-spinner *ngIf="locating" name="crescent" slot="start"></ion-spinner>
+          <ion-icon *ngIf="!locating" slot="start" name="locate-outline"></ion-icon>
+          {{ locating ? 'Obteniendo GPS y direccion...' : 'Capturar GPS actual' }}
+        </ion-button>
+
+        <div class="gps-info-box" *ngIf="currentLocation">
+          <p>
+            <ion-icon name="location-outline" color="primary"></ion-icon>
+            <strong>{{ currentLocation.addressLabel }}</strong>
+          </p>
+          <p class="gps-coords">
+            Lat: {{ currentLocation.latitude }} | Lon: {{ currentLocation.longitude }}
+            <span *ngIf="currentLocation.accuracy">(±{{ currentLocation.accuracy }} m)</span>
+          </p>
+          <ion-chip color="secondary" outline *ngIf="currentWeather">
+            <ion-icon name="partly-sunny-outline"></ion-icon>
+            <ion-label>
+              {{ currentWeather.temperatureC }}°C · {{ currentWeather.description }} · Viento
+              {{ currentWeather.windSpeedKmh }} km/h
+            </ion-label>
+          </ion-chip>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Seccion 3: Datos de la incidencia -->
+    <ion-card class="form-card">
+      <ion-card-header>
+        <ion-card-title>3. Detalle de la Incidencia</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-item fill="outline" class="field-item">
+          <ion-input
+            label="Titulo del reporte *"
+            labelPlacement="stacked"
+            formControlName="title"
+            placeholder="Ej: Bache profundo frente a paradero"
+            maxlength="80"
+          ></ion-input>
+        </ion-item>
+        <ion-note color="danger" class="error-note" *ngIf="isInvalid('title')">
+          Ingresa un titulo descriptivo (minimo 5 caracteres).
+        </ion-note>
+
+        <ion-item fill="outline" class="field-item">
+          <ion-select
+            label="Categoria *"
+            labelPlacement="stacked"
+            formControlName="category"
+            interface="action-sheet"
+          >
+            <ion-select-option *ngFor="let cat of categories" [value]="cat">
+              {{ cat }}
+            </ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-item fill="outline" class="field-item">
+          <ion-select
+            label="Prioridad *"
+            labelPlacement="stacked"
+            formControlName="priority"
+            interface="popover"
+          >
+            <ion-select-option value="Alta">Alta (riesgo inmediato)</ion-select-option>
+            <ion-select-option value="Media">Media (atencion programada)</ion-select-option>
+            <ion-select-option value="Baja">Baja (mantenimiento menor)</ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-item fill="outline" class="field-item" *ngIf="isEditMode">
+          <ion-select
+            label="Estado de gestion"
+            labelPlacement="stacked"
+            formControlName="status"
+            interface="popover"
+          >
+            <ion-select-option value="Pendiente">Pendiente</ion-select-option>
+            <ion-select-option value="En revision">En revision</ion-select-option>
+            <ion-select-option value="Resuelto">Resuelto</ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-item fill="outline" class="field-item">
+          <ion-textarea
+            label="Descripcion de la situacion *"
+            labelPlacement="stacked"
+            formControlName="description"
+            rows="4"
+            placeholder="Describe referencias del lugar, magnitud del dano y riesgos observados..."
+          ></ion-textarea>
+        </ion-item>
+        <ion-note color="danger" class="error-note" *ngIf="isInvalid('description')">
+          La descripcion debe tener al menos 10 caracteres.
+        </ion-note>
+      </ion-card-content>
+    </ion-card>
+
+    <div class="submit-box">
+      <ion-button
+        expand="block"
+        size="large"
+        type="submit"
+        [disabled]="isSubmitting || reportForm.invalid"
+      >
+        <ion-spinner *ngIf="isSubmitting" name="crescent" slot="start"></ion-spinner>
+        <ion-icon *ngIf="!isSubmitting" slot="start" name="checkmark-circle-outline"></ion-icon>
+        {{
+          isSubmitting
+            ? 'Guardando...'
+            : isEditMode
+            ? 'Guardar Cambios'
+            : 'Enviar GeoReporte'
+        }}
+      </ion-button>
+    </div>
+  </form>
+</ion-content>

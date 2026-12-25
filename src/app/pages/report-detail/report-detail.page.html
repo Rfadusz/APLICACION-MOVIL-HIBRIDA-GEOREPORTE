@@ -1,0 +1,134 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/reportes"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Detalle de Incidencia</ion-title>
+    <ion-buttons slot="end" *ngIf="report">
+      <ion-button (click)="editReport()" aria-label="Editar">
+        <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <app-network-banner></app-network-banner>
+</ion-header>
+
+<ion-content *ngIf="report; else notFound">
+  <div class="hero-photo">
+    <img [src]="report.photoDataUrl" [alt]="report.title" />
+  </div>
+
+  <div class="detail-wrapper">
+    <div class="badges-row">
+      <ion-badge [color]="statusColor(report.status)">{{ report.status }}</ion-badge>
+      <ion-badge color="primary">{{ report.category }}</ion-badge>
+      <ion-badge [color]="report.priority === 'Alta' ? 'danger' : 'medium'">
+        Prioridad {{ report.priority }}
+      </ion-badge>
+      <ion-badge color="warning" *ngIf="report.syncStatus === 'pending'">
+        Pendiente de sincronizar
+      </ion-badge>
+    </div>
+
+    <h1 class="detail-title">{{ report.title }}</h1>
+    <p class="detail-desc">{{ report.description }}</p>
+
+    <ion-card class="info-card">
+      <ion-card-content>
+        <ion-item lines="full">
+          <ion-icon slot="start" name="location-outline" color="primary"></ion-icon>
+          <ion-label class="ion-text-wrap">
+            <h3>Direccion detectada (OpenStreetMap)</h3>
+            <p>{{ report.location.addressLabel }}</p>
+            <p class="coords-text">
+              Lat: {{ report.location.latitude }} · Lon: {{ report.location.longitude }}
+            </p>
+          </ion-label>
+        </ion-item>
+
+        <ion-item lines="full" *ngIf="report.weather">
+          <ion-icon slot="start" name="partly-sunny-outline" color="secondary"></ion-icon>
+          <ion-label>
+            <h3>Condicion climatica (Open-Meteo)</h3>
+            <p>
+              {{ report.weather.temperatureC }}°C · {{ report.weather.description }} · Viento
+              {{ report.weather.windSpeedKmh }} km/h
+            </p>
+          </ion-label>
+        </ion-item>
+
+        <ion-item lines="none">
+          <ion-icon slot="start" name="time-outline" color="medium"></ion-icon>
+          <ion-label>
+            <h3>Registro y sincronizacion</h3>
+            <p>Creado: {{ report.createdAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+            <p *ngIf="report.remoteId">ID remoto API: #{{ report.remoteId }}</p>
+          </ion-label>
+        </ion-item>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Cambio rapido de estado (PUT/PATCH) -->
+    <div class="geo-section-title">Actualizar estado de gestion</div>
+    <ion-grid class="ion-no-padding">
+      <ion-row>
+        <ion-col size="4">
+          <ion-button
+            expand="block"
+            size="small"
+            [fill]="report.status === 'Pendiente' ? 'solid' : 'outline'"
+            color="warning"
+            (click)="changeStatus('Pendiente')"
+          >
+            Pendiente
+          </ion-button>
+        </ion-col>
+        <ion-col size="4">
+          <ion-button
+            expand="block"
+            size="small"
+            [fill]="report.status === 'En revision' ? 'solid' : 'outline'"
+            color="secondary"
+            (click)="changeStatus('En revision')"
+          >
+            En revision
+          </ion-button>
+        </ion-col>
+        <ion-col size="4">
+          <ion-button
+            expand="block"
+            size="small"
+            [fill]="report.status === 'Resuelto' ? 'solid' : 'outline'"
+            color="success"
+            (click)="changeStatus('Resuelto')"
+          >
+            Resuelto
+          </ion-button>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+
+    <!-- Acciones principales -->
+    <div class="action-buttons">
+      <ion-button expand="block" color="primary" (click)="editReport()">
+        <ion-icon slot="start" name="create-outline"></ion-icon>
+        Editar Reporte Completo
+      </ion-button>
+      <ion-button expand="block" fill="outline" color="danger" (click)="confirmDelete()">
+        <ion-icon slot="start" name="trash-outline"></ion-icon>
+        Eliminar Reporte
+      </ion-button>
+    </div>
+  </div>
+</ion-content>
+
+<ng-template #notFound>
+  <ion-content class="ion-padding">
+    <div class="geo-empty-state">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <h3>Reporte no encontrado</h3>
+      <p>Es posible que esta incidencia haya sido eliminada o limpiada de la cache local.</p>
+      <ion-button (click)="goBack()">Volver al listado</ion-button>
+    </div>
+  </ion-content>
+</ng-template>

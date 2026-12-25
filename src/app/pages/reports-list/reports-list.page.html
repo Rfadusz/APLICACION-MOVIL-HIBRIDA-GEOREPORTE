@@ -1,0 +1,128 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button autoHide="false"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>GeoReporte</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="manualRefresh()" aria-label="Actualizar reportes">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar color="light">
+    <ion-searchbar
+      [value]="searchTerm"
+      (ionInput)="onSearchInput($event)"
+      placeholder="Buscar calle, categoria o incidencia..."
+      animated="true"
+      [debounce]="0"
+    ></ion-searchbar>
+  </ion-toolbar>
+
+  <app-network-banner></app-network-banner>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="handlePullRefresh($event)">
+    <ion-refresher-content
+      pullingText="Desliza para actualizar incidencias"
+      refreshingSpinner="crescent"
+      refreshingText="Sincronizando con API..."
+    ></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Filtro por estado -->
+  <div class="filter-bar">
+    <ion-segment [value]="selectedStatus" (ionChange)="onStatusChange($event)" scrollable="true">
+      <ion-segment-button value="Todos">
+        <ion-label>Todos</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="Pendiente">
+        <ion-label>Pendiente</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="En revision">
+        <ion-label>En revision</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="Resuelto">
+        <ion-label>Resuelto</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </div>
+
+  <!-- Chips de categoria -->
+  <div class="category-chips">
+    <ion-chip
+      *ngFor="let cat of categories"
+      [color]="selectedCategory === cat ? 'primary' : 'medium'"
+      [outline]="selectedCategory !== cat"
+      (click)="selectCategory(cat)"
+    >
+      <ion-label>{{ cat }}</ion-label>
+    </ion-chip>
+  </div>
+
+  <!-- Skeletons no bloqueantes durante carga inicial -->
+  <div *ngIf="(loading$ | async) && visibleReports.length === 0" class="ion-padding">
+    <ion-card *ngFor="let item of [1, 2, 3]">
+      <ion-item lines="none">
+        <ion-skeleton-text
+          animated="true"
+          style="width: 72px; height: 72px; border-radius: 10px; margin-right: 12px;"
+        ></ion-skeleton-text>
+        <ion-label>
+          <ion-skeleton-text animated="true" style="width: 65%; height: 18px;"></ion-skeleton-text>
+          <ion-skeleton-text animated="true" style="width: 85%; height: 14px; margin-top: 8px;"></ion-skeleton-text>
+          <ion-skeleton-text animated="true" style="width: 45%; height: 14px; margin-top: 8px;"></ion-skeleton-text>
+        </ion-label>
+      </ion-item>
+    </ion-card>
+  </div>
+
+  <!-- Listado de reportes -->
+  <ion-list *ngIf="visibleReports.length > 0" class="reports-list" lines="none">
+    <app-report-card
+      *ngFor="let report of visibleReports; trackBy: trackByReportId"
+      [report]="report"
+      (selected)="openDetail($event)"
+    ></app-report-card>
+  </ion-list>
+
+  <!-- Carga progresiva / paginacion -->
+  <ion-infinite-scroll
+    *ngIf="visibleReports.length < filteredTotal"
+    (ionInfinite)="loadMore($event)"
+  >
+    <ion-infinite-scroll-content
+      loadingSpinner="bubbles"
+      loadingText="Cargando mas reportes..."
+    ></ion-infinite-scroll-content>
+  </ion-infinite-scroll>
+
+  <!-- Estado vacio con acciones directas -->
+  <div *ngIf="!(loading$ | async) && visibleReports.length === 0" class="geo-empty-state">
+    <ion-icon name="alert-circle-outline"></ion-icon>
+    <h3>Sin incidencias encontradas</h3>
+    <p>
+      No existen reportes para los filtros actuales o aun no se registran incidencias en esta zona.
+    </p>
+    <div class="empty-actions">
+      <ion-button fill="outline" color="primary" (click)="resetFilters()">
+        <ion-icon slot="start" name="filter-outline"></ion-icon>
+        Limpiar filtros
+      </ion-button>
+      <ion-button color="primary" (click)="goToNewReport()">
+        <ion-icon slot="start" name="add-outline"></ion-icon>
+        Crear primer reporte
+      </ion-button>
+    </div>
+  </div>
+
+  <!-- Boton flotante de acceso rapido (operacion con una mano) -->
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button color="primary" (click)="goToNewReport()" aria-label="Nuevo reporte">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

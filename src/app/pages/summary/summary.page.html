@@ -1,0 +1,111 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button autoHide="false"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Resumen y Red</ion-title>
+  </ion-toolbar>
+  <app-network-banner></app-network-banner>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <!-- KPIs balanceados en grilla responsiva -->
+  <ion-grid class="ion-no-padding">
+    <ion-row>
+      <ion-col size="6">
+        <ion-card class="kpi-card">
+          <ion-card-content>
+            <span class="kpi-label">Total Reportes</span>
+            <div class="kpi-value primary">{{ totalCount }}</div>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+      <ion-col size="6">
+        <ion-card class="kpi-card">
+          <ion-card-content>
+            <span class="kpi-label">Pendientes</span>
+            <div class="kpi-value warning">{{ pendingStatusCount }}</div>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+      <ion-col size="6">
+        <ion-card class="kpi-card">
+          <ion-card-content>
+            <span class="kpi-label">En Revision</span>
+            <div class="kpi-value secondary">{{ reviewCount }}</div>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+      <ion-col size="6">
+        <ion-card class="kpi-card">
+          <ion-card-content>
+            <span class="kpi-label">Resueltos</span>
+            <div class="kpi-value success">{{ resolvedCount }}</div>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+
+  <!-- Estado de Sincronizacion Offline-First -->
+  <ion-card class="section-card">
+    <ion-card-header>
+      <ion-card-title>Estado Offline-First y Cache</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-item lines="full">
+        <ion-icon
+          slot="start"
+          [name]="(online$ | async) ? 'wifi-outline' : 'cloud-offline-outline'"
+          [color]="(online$ | async) ? 'success' : 'danger'"
+        ></ion-icon>
+        <ion-label>
+          <h3>Conectividad actual</h3>
+          <p>{{ (online$ | async) ? 'Conectado a servicios web' : 'Sin conexion (modo offline)' }}</p>
+        </ion-label>
+      </ion-item>
+
+      <ion-item lines="full">
+        <ion-icon slot="start" name="sync-outline" color="warning"></ion-icon>
+        <ion-label>
+          <h3>Cola de sincronizacion</h3>
+          <p>{{ pendingQueueCount$ | async }} operacion(es) esperando envio</p>
+        </ion-label>
+        <ion-button slot="end" size="small" (click)="syncNow()" [disabled]="!(online$ | async)">
+          Sincronizar
+        </ion-button>
+      </ion-item>
+
+      <ion-item lines="none">
+        <ion-icon slot="start" name="speedometer-outline" color="primary"></ion-icon>
+        <ion-label>
+          <h3>Latencia promedio API (Interceptor)</h3>
+          <p>{{ averageLatencyMs }} ms en las ultimas solicitudes</p>
+        </ion-label>
+      </ion-item>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Telemetria de solicitudes HTTP capturadas por apiMonitorInterceptor -->
+  <div class="geo-section-title">Monitor de Solicitudes HTTP (Interceptor)</div>
+  <ion-card class="section-card">
+    <ion-card-content class="ion-no-padding">
+      <ion-list *ngIf="(httpLogs$ | async)?.length; else noLogs" lines="full">
+        <ion-item *ngFor="let log of httpLogs$ | async">
+          <ion-badge slot="start" [color]="log.ok ? 'success' : 'danger'">
+            {{ log.method }} {{ log.status }}
+          </ion-badge>
+          <ion-label class="ion-text-wrap">
+            <h3 class="log-url">{{ log.url }}</h3>
+            <p>{{ log.timestamp }} · Latencia: {{ log.durationMs }} ms</p>
+          </ion-label>
+        </ion-item>
+      </ion-list>
+      <ng-template #noLogs>
+        <div class="ion-padding ion-text-center">
+          <p>Aun no se registran llamadas HTTP en esta sesion.</p>
+        </div>
+      </ng-template>
+    </ion-card-content>
+  </ion-card>
+</ion-content>
